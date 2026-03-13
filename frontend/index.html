@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rdna4-studio</title>
+  <style>
+    :root {
+      --bg:          #0b0f14;
+      --panel:       #121821;
+      --input-bg:    #0f141c;
+      --msg-user:    #1a2432;
+      --msg-bot:     #161e29;
+      --border:      #1c2430;
+      --text:        #e9eef6;
+      --muted:       #8899aa;
+      --accent:      #0ea5e9;
+      --accent2:     #2dd4bf;
+      --danger:      #ef4444;
+      --green:       #22c55e;
+      --orange:      #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      height: 48px;
+    }
+    .logo { font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .03em; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .gpu-badge {
+      font-size: 12px; color: var(--muted);
+      background: #0d1520; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px;
+    }
+    .gpu-badge span { color: var(--text); }
+
+    /* Config summary bar */
+    .config-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 16px;
+      background: #0d1520;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      font-family: monospace;
+      height: 24px;
+    }
+    .config-bar .label { color: var(--accent); margin-right: 8px; }
+
+    /* Tab nav */
+    nav {
+      display: flex;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+    }
+    nav button {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); padding: 10px 16px; cursor: pointer;
+      font-size: 13px; font-family: inherit;
+      transition: color .15s, border-color .15s;
+    }
+    nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+    nav button:hover { color: var(--text); }
+
+    /* Views */
+    main { height: calc(100vh - 112px); overflow: hidden; }
+    .view { display: none; height: 100%; }
+    .view.active { display: flex; flex-direction: column; }
+
+    /* ── Chat view ── */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    #messages::-webkit-scrollbar { width: 6px; }
+    #messages::-webkit-scrollbar-track { background: var(--bg); }
+    #messages::-webkit-scrollbar-thumb { background: #2a3545; border-radius: 4px; }
+    .msg { padding: 12px 14px; border-radius: 10px; max-width: 860px; white-space: pre-wrap; line-height: 1.5; }
+    .msg.user { background: var(--msg-user); align-self: flex-end; }
+    .msg.bot  { background: var(--msg-bot); border: 1px solid var(--border); align-self: flex-start; }
+    .msg.bot .tps-tag {
+      display: inline-block; margin-top: 6px;
+      font-size: 11px; color: var(--muted);
+      background: #0d1520; border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 7px;
+    }
+    .msg-thinking { font-style: italic; color: var(--muted); font-size: 13px; padding: 10px 14px; }
+    .composer {
+      display: flex; gap: 8px; padding: 12px;
+      border-top: 1px solid var(--border); background: var(--panel);
+      align-items: flex-end;
+    }
+    .composer textarea {
+      flex: 1; min-height: 68px; max-height: 200px; resize: vertical;
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border); font-family: inherit; font-size: 14px;
+    }
+    .composer textarea:focus { outline: none; border-color: var(--accent); }
+    .btn-send {
+      background: var(--accent); color: #081018; border: none;
+      padding: 10px 20px; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 14px; white-space: nowrap;
+    }
+    .btn-send:disabled { opacity: .4; cursor: default; }
+
+    /* ── Server view ── */
+    .srv-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; padding: 20px; overflow-y: auto;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card h3 { margin: 0 0 16px; font-size: 13px; text-transform: uppercase;
+               letter-spacing: .06em; color: var(--muted); }
+    .stat-row { display: flex; justify-content: space-between; align-items: center;
+                padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-val { font-weight: 600; color: var(--text); }
+    .vram-bar-wrap { height: 8px; border-radius: 6px; background: #0d1520;
+                     overflow: hidden; margin-top: 8px; }
+    .vram-bar { height: 100%; background: linear-gradient(90deg, var(--accent), #8ab6ff);
+                width: 0%; transition: width .4s ease; border-radius: 6px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-green  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot-orange { background: var(--orange); animation: pulse 1s infinite; }
+    .dot-gray   { background: #4b5563; }
+    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+    .btn-action {
+      margin-top: 14px; width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0d1520;
+      color: var(--text); cursor: pointer; font-size: 14px;
+      transition: background .15s, border-color .15s;
+    }
+    .btn-action:hover { background: #162030; border-color: var(--accent); }
+    .btn-action.primary { background: var(--accent); color: #081018; border-color: var(--accent); font-weight: 600; }
+    .btn-action:disabled { opacity: .4; cursor: default; }
+    .tps-big { font-size: 36px; font-weight: 700; color: var(--accent2);
+               text-align: center; padding: 12px 0; }
+    .tps-label { text-align: center; color: var(--muted); font-size: 12px; margin-top: -8px; }
+
+    /* ── Benchmark view ── */
+    .bench-wrap { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .bench-header { display: flex; align-items: center; gap: 12px; }
+    .bench-header h2 { margin: 0; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel);
+            border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    thead { background: #0d1520; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    .tps-cell { font-weight: 600; color: var(--accent2); }
+    .bench-status { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive */
+    @media (max-width: 700px) {
+      .srv-grid { grid-template-columns: 1fr; }
+      .msg.user { align-self: stretch; }
+      .msg.bot  { align-self: stretch; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">rdna4-studio</div>
+  <div class="header-right">
+    <div class="gpu-badge" id="gpuBadge">GPU: <span id="gpuArch">detecting…</span></div>
+  </div>
+</header>
+
+<div class="config-bar">
+  <div><span class="label">INT4</span><span id="cfgSummary">loading config…</span></div>
+</div>
+
+<nav>
+  <button class="active" data-tab="chat">Chat</button>
+  <button data-tab="server">Server</button>
+  <button data-tab="bench">Benchmark</button>
+</nav>
+
+<main>
+
+  <!-- ── Chat ── -->
+  <div class="view active" id="view-chat">
+    <div id="messages"></div>
+    <div class="composer">
+      <textarea id="prompt" placeholder="Type a message… (Enter to send, Shift+Enter for newline)"></textarea>
+      <button class="btn-send" id="btnSend">Send</button>
+    </div>
+  </div>
+
+  <!-- ── Server ── -->
+  <div class="view" id="view-server">
+    <div class="srv-grid">
+
+      <div class="card">
+        <h3>GPU</h3>
+        <div class="stat-row"><span>Architecture</span><span class="stat-val" id="srvArch">—</span></div>
+        <div class="stat-row"><span>GPU Name</span><span class="stat-val" id="srvGpuName">—</span></div>
+        <div class="stat-row"><span>ROCm</span><span class="stat-val" id="srvRocm">—</span></div>
+        <div class="stat-row">
+          <span>VRAM</span>
+          <span class="stat-val"><span id="srvVramUsed">—</span> / <span id="srvVramTotal">—</span> MB</span>
+        </div>
+        <div class="vram-bar-wrap"><div class="vram-bar" id="srvVramBar"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>INT4 Engine</h3>
+        <div class="stat-row">
+          <span>Status</span>
+          <span class="stat-val" id="srvStatus">
+            <span class="status-dot dot-gray" id="srvDot"></span>
+            <span id="srvStatusText">unknown</span>
+          </span>
+        </div>
+        <div class="stat-row"><span>Last decode speed</span><span class="stat-val" id="srvTps">—</span></div>
+        <div class="tps-big" id="srvTpsBig">—</div>
+        <div class="tps-label">tokens / second</div>
+        <button class="btn-action primary" id="btnLoad">Load Engine</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Benchmark ── -->
+  <div class="view" id="view-bench">
+    <div class="bench-wrap">
+      <div class="bench-header">
+        <h2>Decode Speed Benchmark</h2>
+        <button class="btn-action primary" id="btnBench" style="width:auto;margin:0;padding:8px 20px;">Run</button>
+        <span class="bench-status" id="benchStatus"></span>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin:0;">
+        Measures decode throughput at different context lengths using the loaded INT4 engine.
+      </p>
+      <table id="benchTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Context Length</th>
+            <th>Decode Speed</th>
+          </tr>
+        </thead>
+        <tbody id="benchBody"></tbody>
+      </table>
+      <div id="benchGpuNote" style="font-size:12px;color:var(--muted);"></div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
